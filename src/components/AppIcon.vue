@@ -49,13 +49,7 @@ const icons: Record<IconName, string> = {
     stroke-linejoin="round"
     aria-hidden="true"
     focusable="false"
+    class="block flex-none"
     v-html="icons[name]"
   />
 </template>
-
-<style scoped>
-svg {
-  display: block;
-  flex: none;
-}
-</style>

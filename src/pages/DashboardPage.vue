@@ -58,582 +58,175 @@ function barStyle(count: number) {
 </script>
 
 <template>
-  <div class="app-shell">
+  <div class="flex min-h-svh max-[980px]:block">
     <AppSidebar />
 
-    <main class="dashboard">
-      <div class="dashboard-inner">
-        <section class="welcome" aria-labelledby="welcome-title">
-          <div class="welcome-copy">
-            <time class="date-line" :datetime="isoDate">{{ dateLabel }}</time>
-            <h1 id="welcome-title">{{ greeting }}<span class="accent-period">.</span></h1>
+    <main
+      class="min-w-0 flex-1 px-[clamp(24px,3.4vw,52px)] pb-[34px] pt-[46px] max-[980px]:pt-7 max-[700px]:px-5 max-[700px]:pb-[26px] max-[700px]:pt-6"
+    >
+      <div class="mx-auto w-full max-w-[1120px]">
+        <section
+          class="mb-[38px] grid grid-cols-[minmax(0,1fr)_306px] items-end gap-12 max-[1180px]:mb-8 max-[1180px]:grid-cols-1 max-[1180px]:gap-[25px]"
+          aria-labelledby="welcome-title"
+        >
+          <div>
+            <time class="block font-mono text-[9.5px] tracking-[0.04em] text-muted" :datetime="isoDate">{{
+              dateLabel
+            }}</time>
+            <h1
+              id="welcome-title"
+              class="mb-0 mt-[9px] font-display text-[clamp(50px,5.2vw,72px)] font-normal leading-[0.94] tracking-[-0.035em] max-[700px]:text-[clamp(45px,13vw,58px)]"
+            >
+              {{ greeting }}<span class="text-accent">.</span>
+            </h1>
           </div>
 
-          <div class="today" aria-label="Today's practice">
-            <div class="today-head">
-              <span class="today-label">Today</span>
-              <span class="today-value">{{ metrics.todayCount }}<em>/{{ DAILY_GOAL }}</em></span>
+          <div
+            class="border-t border-line pt-[13px] max-[1180px]:w-full max-[1180px]:max-w-[380px]"
+            aria-label="Today's practice"
+          >
+            <div class="flex items-baseline justify-between gap-4">
+              <span class="text-[10px] font-bold uppercase tracking-[0.08em] text-muted">Today</span>
+              <span class="font-mono text-[13px] font-medium tracking-[-0.03em] text-ink"
+                >{{ metrics.todayCount
+                }}<em class="font-normal not-italic text-muted">/{{ DAILY_GOAL }}</em></span
+              >
             </div>
             <div
-              class="today-track"
+              class="mt-[11px] h-[3px] overflow-hidden rounded-full bg-ink/10"
               role="progressbar"
               aria-label="Daily practice goal"
               :aria-valuenow="metrics.todayCount"
               aria-valuemin="0"
               :aria-valuemax="DAILY_GOAL"
             >
-              <span :style="{ width: `${goalPercent}%` }" />
+              <span
+                class="block h-full rounded-full bg-accent transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                :style="{ width: `${goalPercent}%` }"
+              />
             </div>
-            <div class="today-meta">
+            <div
+              class="mt-2 flex items-center justify-between gap-3.5 text-[10px] text-muted max-[380px]:text-[9.5px]"
+            >
               <span>{{ streakLabel }}</span>
-              <span>{{ dailyNote }}</span>
+              <span class="text-ink-soft">{{ dailyNote }}</span>
             </div>
           </div>
         </section>
 
-        <section class="scripts" aria-labelledby="scripts-title">
+        <section aria-labelledby="scripts-title">
           <h2 id="scripts-title" class="sr-only">Practice kana</h2>
 
-          <div class="script-grid">
+          <div class="grid grid-cols-2 gap-[18px] max-[700px]:gap-2.5">
             <RouterLink
               v-for="script in scriptChoices"
               :key="script.id"
               :to="script.route"
-              class="script-card"
-              :class="script.id"
+              class="group relative isolate flex min-h-[246px] flex-col overflow-hidden rounded-2xl border border-ink/[0.08] bg-[var(--card-bg)] px-6 pb-[21px] pt-[23px] text-ink no-underline transition-[background-color,border-color] duration-[220ms] ease-[ease] hover:border-[color-mix(in_srgb,var(--card-accent)_30%,transparent)] hover:bg-[var(--card-bg-hover)] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-accent max-[700px]:min-h-[214px] max-[700px]:px-3.5 max-[700px]:pb-3.5 max-[700px]:pt-[15px] max-[380px]:min-h-[205px] max-[380px]:px-3"
+              :class="
+                script.id === 'katakana'
+                  ? '[--card-accent:#62745b] [--card-bg:#e4e8dd] [--card-bg-hover:#eaeee6] [--card-muted:#56634f]'
+                  : '[--card-accent:var(--color-accent)] [--card-bg:#ecdfd2] [--card-bg-hover:#f0e6da] [--card-muted:#6d5a4d]'
+              "
               :aria-label="`Practice ${script.name}. ${script.explored} of ${script.total} core characters explored.`"
             >
-              <span class="script-watermark" lang="ja" aria-hidden="true">{{ script.glyph }}</span>
+              <span
+                class="pointer-events-none absolute -bottom-5 right-[18px] z-0 font-jp text-[clamp(130px,13vw,190px)] font-normal leading-none text-[var(--card-accent)] opacity-10 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1 max-[700px]:-bottom-[5px] max-[700px]:right-0.5 max-[700px]:text-[clamp(88px,26vw,122px)] max-[700px]:opacity-[0.11]"
+                lang="ja"
+                aria-hidden="true"
+                >{{ script.glyph }}</span
+              >
 
-              <div class="script-head">
+              <div class="relative z-[1] flex items-start justify-between gap-4 max-[700px]:gap-2">
                 <div>
-                  <h2>{{ script.name }}</h2>
-                  <p class="script-jp" lang="ja">{{ script.jp }}</p>
+                  <h2
+                    class="m-0 font-display text-[clamp(32px,3.4vw,44px)] font-medium leading-none tracking-[-0.035em] max-[700px]:text-[clamp(22px,6.3vw,30px)] max-[380px]:text-[21px]"
+                  >
+                    {{ script.name }}
+                  </h2>
+                  <p
+                    class="mb-0 mt-[5px] font-jp text-[11px] tracking-[0.1em] text-[var(--card-muted)] max-[700px]:mt-1 max-[700px]:text-[9.5px] max-[380px]:text-[9px]"
+                    lang="ja"
+                  >
+                    {{ script.jp }}
+                  </p>
                 </div>
-                <span class="script-arrow" aria-hidden="true">
+                <span
+                  class="grid size-[31px] flex-none place-items-center rounded-full border border-[color-mix(in_srgb,var(--card-accent)_28%,transparent)] text-[var(--card-accent)] transition-[color,background-color,transform] duration-[180ms] ease-[ease] group-hover:-translate-y-px group-hover:translate-x-px group-hover:bg-[var(--card-accent)] group-hover:text-[#f8f2e8] max-[700px]:size-[25px] max-[700px]:[&_svg]:size-[13px]"
+                  aria-hidden="true"
+                >
                   <AppIcon name="arrow-up-right" :size="16" />
                 </span>
               </div>
 
-              <div class="script-progress">
-                <span>{{ script.explored }} / {{ script.total }} explored</span>
-                <div class="script-track" aria-hidden="true">
-                  <span :style="{ width: `${script.percentage}%` }" />
+              <div class="relative z-[1] mt-auto w-full pt-[58px] max-[700px]:pt-9">
+                <span
+                  class="block font-mono text-[8.5px] tracking-[0.01em] text-[var(--card-muted)] max-[700px]:text-[7.5px] max-[380px]:text-[7px]"
+                  >{{ script.explored }} / {{ script.total }} explored</span
+                >
+                <div class="mt-2 h-[3px] overflow-hidden rounded-full bg-ink/[0.12] max-[700px]:mt-[7px]" aria-hidden="true">
+                  <span
+                    class="block h-full rounded-full bg-[var(--card-accent)] transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                    :style="{ width: `${script.percentage}%` }"
+                  />
                 </div>
               </div>
             </RouterLink>
           </div>
         </section>
 
-        <section v-if="metrics.weekTotal > 0" class="week" aria-labelledby="week-title">
-          <div class="week-heading">
-            <h2 id="week-title">This week</h2>
-            <p>{{ metrics.weekTotal }} kana</p>
+        <section
+          v-if="metrics.weekTotal > 0"
+          class="mt-[34px] grid grid-cols-[160px_minmax(0,1fr)_auto] items-end gap-8 border-t border-line pt-[22px] max-[860px]:mt-7 max-[860px]:grid-cols-1 max-[860px]:gap-[18px]"
+          aria-labelledby="week-title"
+        >
+          <div class="max-[860px]:flex max-[860px]:items-baseline max-[860px]:justify-between max-[860px]:gap-4">
+            <h2
+              id="week-title"
+              class="m-0 font-display text-2xl font-medium leading-none tracking-[-0.03em]"
+            >
+              This week
+            </h2>
+            <p class="mb-0 mt-1.5 font-mono text-[8.5px] text-muted max-[860px]:m-0">
+              {{ metrics.weekTotal }} kana
+            </p>
           </div>
 
           <div
-            class="week-chart"
+            class="grid h-[58px] grid-cols-7 gap-[9px] max-[860px]:h-[52px]"
             role="img"
             :aria-label="`${metrics.weekTotal} kana practiced this week`"
           >
             <div
               v-for="day in metrics.week"
               :key="day.key"
-              class="week-day"
-              :class="{ today: day.isToday, active: day.count > 0 }"
+              class="flex min-w-0 flex-col items-center justify-end gap-[7px]"
               :title="`${day.count} kana`"
             >
-              <span class="week-bar-track">
-                <span class="week-bar" :style="barStyle(day.count)" />
+              <span
+                class="flex h-10 w-full items-end justify-center border-b border-ink/10 max-[860px]:h-[34px]"
+              >
+                <span
+                  class="block w-[min(24px,60%)] rounded-b-[1px] rounded-t-[3px] transition-[height] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  :class="day.isToday ? 'bg-ink' : day.count > 0 ? 'bg-accent' : 'bg-ink/10'"
+                  :style="barStyle(day.count)"
+                />
               </span>
-              <span class="week-day-label">{{ day.label }}</span>
+              <span
+                class="font-mono text-[8px] leading-none"
+                :class="day.isToday ? 'text-ink' : 'text-muted'"
+                >{{ day.label }}</span
+              >
             </div>
           </div>
 
-          <p class="week-accuracy">{{ weekAccuracy }} accuracy</p>
+          <p
+            class="mb-0 whitespace-nowrap pb-[15px] font-mono text-[8.5px] text-muted max-[860px]:pb-0"
+          >
+            {{ weekAccuracy }} accuracy
+          </p>
         </section>
       </div>
     </main>
   </div>
 </template>
-
-<style scoped>
-.app-shell {
-  display: flex;
-  min-height: 100svh;
-}
-
-.dashboard {
-  flex: 1;
-  min-width: 0;
-  padding: 46px clamp(24px, 3.4vw, 52px) 34px;
-}
-
-.dashboard-inner {
-  width: 100%;
-  max-width: 1120px;
-  margin: 0 auto;
-}
-
-.welcome {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 306px;
-  gap: 48px;
-  align-items: end;
-  margin-bottom: 38px;
-}
-
-.date-line {
-  display: block;
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.04em;
-}
-
-.welcome h1 {
-  margin: 9px 0 0;
-  font-family: var(--font-display);
-  font-size: clamp(50px, 5.2vw, 72px);
-  font-weight: 400;
-  line-height: 0.94;
-  letter-spacing: -0.035em;
-}
-
-.accent-period {
-  color: var(--accent);
-}
-
-.today {
-  padding-top: 13px;
-  border-top: 1px solid var(--line);
-}
-
-.today-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.today-label {
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.today-value {
-  color: var(--ink);
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: -0.03em;
-}
-
-.today-value em {
-  color: var(--muted);
-  font-style: normal;
-  font-weight: 400;
-}
-
-.today-track {
-  height: 3px;
-  margin-top: 11px;
-  overflow: hidden;
-  background: rgba(35, 36, 31, 0.1);
-  border-radius: 99px;
-}
-
-.today-track span {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-  border-radius: inherit;
-  transition: width 500ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.today-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  margin-top: 8px;
-  color: var(--muted);
-  font-size: 10px;
-}
-
-.today-meta span:last-child {
-  color: var(--ink-soft);
-}
-
-.script-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
-}
-
-.script-card {
-  --card-accent: var(--accent);
-  --card-muted: #6d5a4d;
-  --card-bg: #ecdfd2;
-  --card-bg-hover: #f0e6da;
-
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-height: 246px;
-  padding: 23px 24px 21px;
-  overflow: hidden;
-  color: var(--ink);
-  text-decoration: none;
-  background: var(--card-bg);
-  border: 1px solid rgba(35, 36, 31, 0.08);
-  border-radius: 16px;
-  isolation: isolate;
-  transition:
-    background-color 220ms ease,
-    border-color 220ms ease;
-}
-
-.script-card.katakana {
-  --card-accent: #62745b;
-  --card-muted: #56634f;
-  --card-bg: #e4e8dd;
-  --card-bg-hover: #eaeee6;
-}
-
-.script-card:hover {
-  background: var(--card-bg-hover);
-  border-color: color-mix(in srgb, var(--card-accent) 30%, transparent);
-}
-
-.script-card:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
-
-.script-head {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.script-head h2 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(32px, 3.4vw, 44px);
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.035em;
-}
-
-.script-jp {
-  margin: 5px 0 0;
-  color: var(--card-muted);
-  font-family: var(--font-jp);
-  font-size: 11px;
-  letter-spacing: 0.1em;
-}
-
-.script-arrow {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 31px;
-  height: 31px;
-  color: var(--card-accent);
-  border: 1px solid color-mix(in srgb, var(--card-accent) 28%, transparent);
-  border-radius: 50%;
-  transition:
-    color 180ms ease,
-    background-color 180ms ease,
-    transform 180ms ease;
-}
-
-.script-card:hover .script-arrow {
-  color: #f8f2e8;
-  background: var(--card-accent);
-  transform: translate(1px, -1px);
-}
-
-.script-watermark {
-  position: absolute;
-  right: 18px;
-  bottom: -20px;
-  z-index: 0;
-  color: var(--card-accent);
-  font-family: var(--font-jp);
-  font-size: clamp(130px, 13vw, 190px);
-  font-weight: 400;
-  line-height: 1;
-  opacity: 0.1;
-  pointer-events: none;
-  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.script-card:hover .script-watermark {
-  transform: translateY(-4px);
-}
-
-.script-progress {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  margin-top: auto;
-  padding-top: 58px;
-}
-
-.script-progress > span {
-  display: block;
-  color: var(--card-muted);
-  font-family: var(--font-mono);
-  font-size: 8.5px;
-  letter-spacing: 0.01em;
-}
-
-.script-track {
-  height: 3px;
-  margin-top: 8px;
-  overflow: hidden;
-  background: rgba(35, 36, 31, 0.12);
-  border-radius: 99px;
-}
-
-.script-track span {
-  display: block;
-  height: 100%;
-  background: var(--card-accent);
-  border-radius: inherit;
-  transition: width 500ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.week {
-  display: grid;
-  grid-template-columns: 160px minmax(0, 1fr) auto;
-  gap: 32px;
-  align-items: end;
-  padding-top: 22px;
-  margin-top: 34px;
-  border-top: 1px solid var(--line);
-}
-
-.week-heading h2 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 24px;
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.03em;
-}
-
-.week-heading p {
-  margin: 6px 0 0;
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 8.5px;
-}
-
-.week-chart {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 9px;
-  height: 58px;
-}
-
-.week-day {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 7px;
-  min-width: 0;
-}
-
-.week-bar-track {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  width: 100%;
-  height: 40px;
-  border-bottom: 1px solid rgba(35, 36, 31, 0.1);
-}
-
-.week-bar {
-  display: block;
-  width: min(24px, 60%);
-  background: var(--accent);
-  border-radius: 3px 3px 1px 1px;
-  transition: height 450ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.week-day:not(.active) .week-bar {
-  background: rgba(35, 36, 31, 0.1);
-}
-
-.week-day.today .week-bar {
-  background: var(--ink);
-}
-
-.week-day-label {
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 8px;
-  line-height: 1;
-}
-
-.week-day.today .week-day-label {
-  color: var(--ink);
-}
-
-.week-accuracy {
-  padding-bottom: 15px;
-  margin: 0;
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 8.5px;
-  white-space: nowrap;
-}
-
-@media (max-width: 1180px) {
-  .welcome {
-    grid-template-columns: 1fr;
-    gap: 25px;
-    margin-bottom: 32px;
-  }
-
-  .today {
-    width: 100%;
-    max-width: 380px;
-  }
-}
-
-@media (max-width: 980px) {
-  .app-shell {
-    display: block;
-  }
-
-  .dashboard {
-    padding-top: 28px;
-  }
-}
-
-@media (max-width: 860px) {
-  .week {
-    grid-template-columns: 1fr;
-    gap: 18px;
-    margin-top: 28px;
-  }
-
-  .week-heading {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 16px;
-  }
-
-  .week-heading p {
-    margin: 0;
-  }
-
-  .week-chart {
-    height: 52px;
-  }
-
-  .week-bar-track {
-    height: 34px;
-  }
-
-  .week-accuracy {
-    padding-bottom: 0;
-  }
-}
-
-@media (max-width: 700px) {
-  .dashboard {
-    padding: 24px 20px 26px;
-  }
-
-  .welcome h1 {
-    font-size: clamp(45px, 13vw, 58px);
-  }
-
-  .script-grid {
-    gap: 10px;
-  }
-
-  .script-card {
-    min-height: 214px;
-    padding: 15px 14px 14px;
-  }
-
-  .script-head {
-    gap: 8px;
-  }
-
-  .script-head h2 {
-    font-size: clamp(22px, 6.3vw, 30px);
-  }
-
-  .script-jp {
-    margin-top: 4px;
-    font-size: 9.5px;
-  }
-
-  .script-arrow {
-    width: 25px;
-    height: 25px;
-  }
-
-  .script-arrow svg {
-    width: 13px;
-    height: 13px;
-  }
-
-  .script-watermark {
-    right: 2px;
-    bottom: -5px;
-    font-size: clamp(88px, 26vw, 122px);
-    opacity: 0.11;
-  }
-
-  .script-progress {
-    padding-top: 36px;
-  }
-
-  .script-progress > span {
-    font-size: 7.5px;
-  }
-
-  .script-track {
-    margin-top: 7px;
-  }
-}
-
-@media (max-width: 380px) {
-  .today-meta {
-    font-size: 9.5px;
-  }
-
-  .script-card {
-    min-height: 205px;
-    padding-inline: 12px;
-  }
-
-  .script-head h2 {
-    font-size: 21px;
-  }
-
-  .script-jp {
-    font-size: 9px;
-  }
-
-  .script-progress > span {
-    font-size: 7px;
-  }
-}
-</style>

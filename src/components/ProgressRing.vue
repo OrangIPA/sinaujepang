@@ -12,7 +12,7 @@ const props = withDefaults(
   {
     size: 104,
     stroke: 7,
-    color: 'var(--accent)',
+    color: 'var(--color-accent)',
     trackColor: 'rgba(35, 36, 31, 0.08)',
   },
 )
@@ -24,8 +24,8 @@ const dashOffset = computed(() => circumference.value * (1 - clamped.value / 100
 </script>
 
 <template>
-  <div class="ring" :style="{ width: `${size}px`, height: `${size}px` }">
-    <svg :width="size" :height="size" :viewBox="`0 0 ${size} ${size}`" aria-hidden="true">
+  <div class="relative inline-grid flex-none place-items-center" :style="{ width: `${size}px`, height: `${size}px` }">
+    <svg :width="size" :height="size" :viewBox="`0 0 ${size} ${size}`" aria-hidden="true" class="block -rotate-90">
       <circle
         :cx="size / 2"
         :cy="size / 2"
@@ -35,7 +35,7 @@ const dashOffset = computed(() => circumference.value * (1 - clamped.value / 100
         :stroke-width="stroke"
       />
       <circle
-        class="ring-value"
+        class="transition-[stroke-dashoffset] duration-[600ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
         :cx="size / 2"
         :cy="size / 2"
         :r="radius"
@@ -47,36 +47,8 @@ const dashOffset = computed(() => circumference.value * (1 - clamped.value / 100
         :stroke-dashoffset="dashOffset"
       />
     </svg>
-    <div class="ring-content">
+    <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
       <slot />
     </div>
   </div>
 </template>
-
-<style scoped>
-.ring {
-  position: relative;
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-}
-
-svg {
-  display: block;
-  transform: rotate(-90deg);
-}
-
-.ring-value {
-  transition: stroke-dashoffset 600ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.ring-content {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-}
-</style>

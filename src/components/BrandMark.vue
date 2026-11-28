@@ -3,79 +3,19 @@ import { RouterLink } from 'vue-router'
 </script>
 
 <template>
-  <RouterLink to="/" class="brand" aria-label="Sinau Jepang, back to overview">
-    <span class="brand-mark" aria-hidden="true">あ</span>
-    <span class="brand-word">
-      <span class="brand-name">sinau</span>
-      <span class="brand-sub">jepang</span>
+  <RouterLink
+    to="/"
+    class="group inline-flex w-fit items-center gap-[11px] rounded-[14px] text-ink no-underline focus-visible:outline-2 focus-visible:outline-offset-[5px] focus-visible:outline-accent"
+    aria-label="Sinau Jepang, back to overview"
+  >
+    <span
+      class="grid size-[38px] place-items-center rounded-full bg-accent pb-px font-jp text-[20px] leading-none text-[#faf4e9] shadow-brand transition-transform duration-[220ms] group-hover:rotate-[-7deg]"
+      aria-hidden="true"
+      >あ</span
+    >
+    <span class="brand-word flex flex-col gap-px max-[420px]:hidden">
+      <span class="font-display text-[25px] font-semibold leading-[0.88] tracking-[-0.04em]">sinau</span>
+      <span class="text-[8px] font-bold uppercase leading-[1.3] tracking-[0.25em] text-muted">jepang</span>
     </span>
   </RouterLink>
 </template>
-
-<style scoped>
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 11px;
-  width: fit-content;
-  color: var(--ink);
-  text-decoration: none;
-  border-radius: 14px;
-}
-
-.brand-mark {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  color: #faf4e9;
-  background: var(--accent);
-  box-shadow:
-    inset 0 0 0 1px rgba(61, 20, 12, 0.14),
-    0 4px 12px rgba(151, 57, 37, 0.18);
-  font-family: var(--font-jp);
-  font-size: 20px;
-  line-height: 1;
-  padding-bottom: 1px;
-  transition: transform 220ms ease;
-}
-
-.brand:hover .brand-mark {
-  transform: rotate(-7deg);
-}
-
-.brand-word {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.brand-name {
-  font-family: var(--font-display);
-  font-size: 25px;
-  font-weight: 600;
-  line-height: 0.88;
-  letter-spacing: -0.04em;
-}
-
-.brand-sub {
-  color: var(--muted);
-  font-size: 8px;
-  font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: 0.25em;
-  text-transform: uppercase;
-}
-
-.brand:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 5px;
-}
-
-@media (max-width: 420px) {
-  .brand-word {
-    display: none;
-  }
-}
-</style>
