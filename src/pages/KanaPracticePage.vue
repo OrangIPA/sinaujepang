@@ -20,11 +20,12 @@ import {
   type ScriptId,
 } from '../data/kana'
 import {
+  SESSION_LENGTH_OPTIONS,
   loadPracticePreferences,
   savePracticePreferences,
   type PracticePreferences,
 } from '../lib/preferences'
-import { SESSION_LENGTH, recordSession, type SessionPrompt } from '../lib/progress'
+import { recordSession, type SessionPrompt } from '../lib/progress'
 
 const props = defineProps<{ script: ScriptId }>()
 const router = useRouter()
@@ -55,11 +56,12 @@ const selectedRows = computed(() =>
 const activeKanaPool = computed(() => selectedRows.value.flatMap((kanaRow) => kanaRow.kana))
 const allRowsSelected = computed(() => selectedRowIds.value.length === activeRows.value.length)
 const scriptMeta = computed(() => SCRIPT_META[props.script])
+const sessionLength = ref(storedPreferences.sessionLength)
 
-const queue = ref<KanaEntry[]>(buildQueue(activeKanaPool.value, SESSION_LENGTH))
+const queue = ref<KanaEntry[]>(buildQueue(activeKanaPool.value, sessionLength.value))
 const currentIndex = ref(0)
 const current = computed(() => queue.value[currentIndex.value] ?? null)
-const glyphPlan = ref<GlyphStyle[]>(buildGlyphPlan(SESSION_LENGTH))
+const glyphPlan = ref<GlyphStyle[]>(buildGlyphPlan(sessionLength.value))
 const currentGlyphStyle = computed(
   () => glyphPlan.value[currentIndex.value] ?? DEFAULT_GLYPH_STYLE,
 )
@@ -68,6 +70,8 @@ const inputEl = ref<HTMLInputElement | null>(null)
 const stageEl = ref<HTMLElement | null>(null)
 const rowsFilterEl = ref<HTMLElement | null>(null)
 const rowsOpen = ref(false)
+const lengthFilterEl = ref<HTMLElement | null>(null)
+const lengthOpen = ref(false)
 const isFocused = ref(false)
 const isTransitioning = ref(false)
 const isCorrect = ref(false)
@@ -116,7 +120,7 @@ let advanceTimer: number | undefined
 let wrongTimer: number | undefined
 
 const groupTabs = computed(() => KANA_GROUPS[props.script])
-const currentNumber = computed(() => Math.min(currentIndex.value + 1, SESSION_LENGTH))
+const currentNumber = computed(() => Math.min(currentIndex.value + 1, sessionLength.value))
 
 const formattedElapsed = computed(() => formatClock(elapsedMs.value))
 const accuracyDisplay = computed(() => {
@@ -146,6 +150,7 @@ function persistPreferences() {
       ...storedPreferences.rows,
       [activeGroupId.value]: [...selectedRowIds.value],
     },
+    sessionLength: sessionLength.value,
   }
   savePracticePreferences(storedPreferences)
 }
@@ -177,6 +182,7 @@ function toggleRowsPanel() {
     return
   }
 
+  lengthOpen.value = false
   rowsOpen.value = true
 }
 
@@ -185,11 +191,43 @@ function closeRowsPanel(refocus = true) {
   if (refocus) focusInput()
 }
 
-function handleDocumentPointerDown(event: PointerEvent) {
-  if (!rowsOpen.value || !(event.target instanceof Node)) return
-  if (rowsFilterEl.value?.contains(event.target)) return
+function toggleLengthPanel() {
+  if (lengthOpen.value) {
+    closeLengthPanel(true)
+    return
+  }
 
   rowsOpen.value = false
+  lengthOpen.value = true
+}
+
+function closeLengthPanel(refocus = true) {
+  lengthOpen.value = false
+  if (refocus) focusInput()
+}
+
+function selectSessionLength(length: number) {
+  closeLengthPanel(false)
+
+  if (length === sessionLength.value) {
+    focusInput()
+    return
+  }
+
+  sessionLength.value = length
+  startNewSession()
+}
+
+function handleDocumentPointerDown(event: PointerEvent) {
+  if (!(event.target instanceof Node)) return
+
+  if (rowsOpen.value && !rowsFilterEl.value?.contains(event.target)) {
+    rowsOpen.value = false
+  }
+
+  if (lengthOpen.value && !lengthFilterEl.value?.contains(event.target)) {
+    lengthOpen.value = false
+  }
 }
 
 function formatClock(milliseconds: number): string {
@@ -220,7 +258,7 @@ function warmGlyphFonts() {
 }
 
 function handleWindowFocus() {
-  if (finished.value || rowsOpen.value) return
+  if (finished.value || rowsOpen.value || lengthOpen.value) return
   if (document.activeElement !== inputEl.value) {
     inputEl.value?.focus({ preventScroll: true })
   }
@@ -388,7 +426,7 @@ function completePrompt(answer: string) {
     isTransitioning.value = false
     promptMistakes.value = 0
 
-    if (completed.value >= SESSION_LENGTH) {
+    if (completed.value >= sessionLength.value) {
       finishSession()
       return
     }
@@ -446,8 +484,8 @@ function startNewSession(shouldFocus = true) {
   if (wrongTimer !== undefined) window.clearTimeout(wrongTimer)
   stopTimer()
 
-  queue.value = buildQueue(activeKanaPool.value, SESSION_LENGTH)
-  glyphPlan.value = buildGlyphPlan(SESSION_LENGTH)
+  queue.value = buildQueue(activeKanaPool.value, sessionLength.value)
+  glyphPlan.value = buildGlyphPlan(sessionLength.value)
   currentIndex.value = 0
   completed.value = 0
   cleanAnswers.value = 0
@@ -485,6 +523,11 @@ function selectGroup(groupId: GroupId) {
 function handleWindowKeydown(event: KeyboardEvent) {
   if (event.key !== 'Escape') return
 
+  if (lengthOpen.value) {
+    closeLengthPanel(true)
+    return
+  }
+
   if (rowsOpen.value) {
     closeRowsPanel(true)
     return
@@ -493,12 +536,13 @@ function handleWindowKeydown(event: KeyboardEvent) {
   void router.push('/')
 }
 
-watch([activeGroupId, selectedRowIds], persistPreferences)
+watch([activeGroupId, selectedRowIds, sessionLength], persistPreferences)
 
 watch(
   () => props.script,
   () => {
     rowsOpen.value = false
+    lengthOpen.value = false
     startNewSession()
   },
 )
@@ -599,92 +643,148 @@ onUnmounted(() => {
             </button>
           </div>
 
-          <div ref="rowsFilterEl" class="relative z-20">
-            <button
-              type="button"
-              class="inline-flex cursor-pointer items-center gap-[7px] rounded-lg border border-transparent px-2.5 py-[7px] text-[10.5px] font-semibold text-muted transition-[color,background-color,border-color] duration-[180ms] ease-[ease] hover:border-line hover:bg-surface hover:text-ink is-open:border-line is-open:bg-surface is-open:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-[460px]:gap-[5px] max-[460px]:px-[7px] max-[460px]:[&>svg]:hidden"
-              :class="{ 'is-open': rowsOpen }"
-              :aria-expanded="rowsOpen"
-              aria-controls="rows-panel"
-              :aria-label="`Choose rows. ${selectedRowIds.length} of ${activeRows.length} rows selected.`"
-              @click="toggleRowsPanel"
-            >
-              <AppIcon name="sliders" :size="14" />
-              <span>Rows</span>
-              <span class="font-mono text-[8.5px] font-medium tracking-[-0.02em] text-ink-soft"
-                >{{ selectedRowIds.length }}<em class="not-italic text-faint">/{{ activeRows.length }}</em></span
+          <div class="flex items-center gap-1 max-[460px]:gap-0">
+            <div ref="lengthFilterEl" class="relative z-20">
+              <button
+                type="button"
+                class="inline-flex cursor-pointer items-center gap-[7px] rounded-lg border border-transparent px-2.5 py-[7px] text-[10.5px] font-semibold text-muted transition-[color,background-color,border-color] duration-[180ms] ease-[ease] hover:border-line hover:bg-surface hover:text-ink is-open:border-line is-open:bg-surface is-open:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-[460px]:gap-[5px] max-[460px]:px-[7px] max-[460px]:[&>svg]:hidden"
+                :class="{ 'is-open': lengthOpen }"
+                :aria-expanded="lengthOpen"
+                aria-controls="length-panel"
+                :aria-label="`Choose round length. ${sessionLength} kana per round.`"
+                @click="toggleLengthPanel"
               >
-              <span
-                class="grid place-items-center transition-transform duration-[180ms]"
-                :class="{ 'is-open': rowsOpen }"
-              >
-                <AppIcon name="chevron-down" :size="12" />
-              </span>
-            </button>
+                <AppIcon name="timer" :size="14" />
+                <span class="max-[460px]:hidden">Length</span>
+                <span class="font-mono text-[8.5px] font-medium tracking-[-0.02em] text-ink-soft">{{ sessionLength }}</span>
+                <span
+                  class="grid place-items-center transition-transform duration-[180ms]"
+                  :class="{ 'is-open': lengthOpen }"
+                >
+                  <AppIcon name="chevron-down" :size="12" />
+                </span>
+              </button>
 
-            <div
-              v-if="rowsOpen"
-              id="rows-panel"
-              class="absolute right-0 top-[calc(100%_+_8px)] z-40 flex max-h-[min(460px,calc(100svh_-_180px))] w-[min(334px,calc(100vw_-_32px))] flex-col rounded-[14px] bg-surface p-[13px_13px_11px] text-ink shadow-rows-panel max-[460px]:max-h-[calc(100svh_-_160px)] max-[460px]:w-[calc(100vw_-_24px)]"
-              role="group"
-              aria-label="Choose rows to practice"
-            >
               <div
-                class="flex items-center justify-between gap-3.5 px-1 pb-[9px] pt-0.5 text-[10px] font-bold tracking-[0.02em] text-muted"
+                v-if="lengthOpen"
+                id="length-panel"
+                class="absolute right-0 top-[calc(100%_+_8px)] z-40 w-[172px] rounded-[14px] bg-surface p-[7px] text-ink shadow-rows-panel"
+                role="group"
+                aria-label="Choose round length"
               >
-                <span>Include rows</span>
+                <p
+                  class="px-2 pb-1.5 pt-1 font-mono text-[8px] font-medium uppercase tracking-[0.13em] text-muted"
+                >
+                  Kana per round
+                </p>
                 <button
-                  v-if="!allRowsSelected"
+                  v-for="option in SESSION_LENGTH_OPTIONS"
+                  :key="option"
                   type="button"
-                  class="cursor-pointer text-[9.5px] font-bold text-accent-deep underline decoration-1 underline-offset-[3px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                  @click="selectAllRows"
+                  class="flex w-full cursor-pointer items-center justify-between gap-3 rounded-[7px] px-2 py-[7px] text-[11px] font-semibold text-ink-soft transition-colors duration-[140ms] hover:bg-ink/[0.045] hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  :class="{ 'bg-ink/[0.045] text-ink': option === sessionLength }"
+                  :aria-pressed="option === sessionLength"
+                  @click="selectSessionLength(option)"
                 >
-                  Select all
-                </button>
-              </div>
-
-              <div class="min-h-0 overflow-y-auto overscroll-contain">
-                <label
-                  v-for="kanaRow in activeRows"
-                  :key="kanaRow.id"
-                  class="relative grid cursor-pointer grid-cols-[15px_22px_minmax(0,1fr)] items-center gap-2 rounded-[7px] px-[5px] py-1.5 transition-colors duration-[140ms] hover:bg-ink/[0.045]"
-                >
-                  <input
-                    class="peer absolute size-px opacity-0"
-                    type="checkbox"
-                    :checked="isRowSelected(kanaRow.id)"
-                    :disabled="selectedRowIds.length === 1 && isRowSelected(kanaRow.id)"
-                    @change="toggleRowFilter(kanaRow.id)"
-                  />
+                  <span>{{ option }} kana</span>
                   <span
-                    class="grid size-[15px] place-items-center rounded-[4px] border border-[#c6bdaf] bg-transparent text-transparent transition-[color,background-color,border-color] duration-[140ms] peer-checked:border-ink peer-checked:bg-ink peer-checked:text-[#f8f2e8] peer-disabled:opacity-45 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent"
+                    class="grid size-[15px] place-items-center rounded-full transition-colors duration-[140ms]"
+                    :class="option === sessionLength ? 'bg-ink text-[#f8f2e8]' : 'text-transparent'"
                     aria-hidden="true"
                   >
-                    <AppIcon name="check" :size="10" :stroke-width="2.4" />
+                    <AppIcon name="check" :size="9" :stroke-width="2.6" />
                   </span>
-                  <span class="font-mono text-[9px] font-medium text-muted">{{ kanaRow.label }}</span>
-                  <span
-                    class="overflow-hidden whitespace-nowrap text-right font-jp text-[11.5px] tracking-[0.08em] text-ellipsis text-ink-soft"
-                    lang="ja"
-                  >
-                    {{ kanaRow.kana.map((entry) => entry.char).join(' ') }}
-                  </span>
-                </label>
+                </button>
               </div>
+            </div>
+
+            <div ref="rowsFilterEl" class="relative z-20">
+              <button
+                type="button"
+                class="inline-flex cursor-pointer items-center gap-[7px] rounded-lg border border-transparent px-2.5 py-[7px] text-[10.5px] font-semibold text-muted transition-[color,background-color,border-color] duration-[180ms] ease-[ease] hover:border-line hover:bg-surface hover:text-ink is-open:border-line is-open:bg-surface is-open:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-[460px]:gap-[5px] max-[460px]:px-[7px] max-[460px]:[&>svg]:hidden"
+                :class="{ 'is-open': rowsOpen }"
+                :aria-expanded="rowsOpen"
+                aria-controls="rows-panel"
+                :aria-label="`Choose rows. ${selectedRowIds.length} of ${activeRows.length} rows selected.`"
+                @click="toggleRowsPanel"
+              >
+                <AppIcon name="sliders" :size="14" />
+                <span>Rows</span>
+                <span class="font-mono text-[8.5px] font-medium tracking-[-0.02em] text-ink-soft"
+                  >{{ selectedRowIds.length }}<em class="not-italic text-faint">/{{ activeRows.length }}</em></span
+                >
+                <span
+                  class="grid place-items-center transition-transform duration-[180ms]"
+                  :class="{ 'is-open': rowsOpen }"
+                >
+                  <AppIcon name="chevron-down" :size="12" />
+                </span>
+              </button>
 
               <div
-                class="mt-1 flex items-center justify-between gap-3.5 border-t border-ink/[0.08] px-1 pt-2.5"
+                v-if="rowsOpen"
+                id="rows-panel"
+                class="absolute right-0 top-[calc(100%_+_8px)] z-40 flex max-h-[min(460px,calc(100svh_-_180px))] w-[min(334px,calc(100vw_-_32px))] flex-col rounded-[14px] bg-surface p-[13px_13px_11px] text-ink shadow-rows-panel max-[460px]:max-h-[calc(100svh_-_160px)] max-[460px]:w-[calc(100vw_-_24px)]"
+                role="group"
+                aria-label="Choose rows to practice"
               >
-                <span class="font-mono text-[8px] text-faint"
-                  >{{ selectedRowIds.length }} of {{ activeRows.length }} rows</span
+                <div
+                  class="flex items-center justify-between gap-3.5 px-1 pb-[9px] pt-0.5 text-[10px] font-bold tracking-[0.02em] text-muted"
                 >
-                <button
-                  type="button"
-                  class="cursor-pointer rounded-full bg-ink px-[13px] py-1.5 text-[9.5px] font-semibold text-[#f8f2e8] transition-colors duration-[160ms] hover:bg-accent-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                  @click="closeRowsPanel(true)"
+                  <span>Include rows</span>
+                  <button
+                    v-if="!allRowsSelected"
+                    type="button"
+                    class="cursor-pointer text-[9.5px] font-bold text-accent-deep underline decoration-1 underline-offset-[3px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    @click="selectAllRows"
+                  >
+                    Select all
+                  </button>
+                </div>
+
+                <div class="min-h-0 overflow-y-auto overscroll-contain">
+                  <label
+                    v-for="kanaRow in activeRows"
+                    :key="kanaRow.id"
+                    class="relative grid cursor-pointer grid-cols-[15px_22px_minmax(0,1fr)] items-center gap-2 rounded-[7px] px-[5px] py-1.5 transition-colors duration-[140ms] hover:bg-ink/[0.045]"
+                  >
+                    <input
+                      class="peer absolute size-px opacity-0"
+                      type="checkbox"
+                      :checked="isRowSelected(kanaRow.id)"
+                      :disabled="selectedRowIds.length === 1 && isRowSelected(kanaRow.id)"
+                      @change="toggleRowFilter(kanaRow.id)"
+                    />
+                    <span
+                      class="grid size-[15px] place-items-center rounded-[4px] border border-[#c6bdaf] bg-transparent text-transparent transition-[color,background-color,border-color] duration-[140ms] peer-checked:border-ink peer-checked:bg-ink peer-checked:text-[#f8f2e8] peer-disabled:opacity-45 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent"
+                      aria-hidden="true"
+                    >
+                      <AppIcon name="check" :size="10" :stroke-width="2.4" />
+                    </span>
+                    <span class="font-mono text-[9px] font-medium text-muted">{{ kanaRow.label }}</span>
+                    <span
+                      class="overflow-hidden whitespace-nowrap text-right font-jp text-[11.5px] tracking-[0.08em] text-ellipsis text-ink-soft"
+                      lang="ja"
+                    >
+                      {{ kanaRow.kana.map((entry) => entry.char).join(' ') }}
+                    </span>
+                  </label>
+                </div>
+
+                <div
+                  class="mt-1 flex items-center justify-between gap-3.5 border-t border-ink/[0.08] px-1 pt-2.5"
                 >
-                  Done
-                </button>
+                  <span class="font-mono text-[8px] text-faint"
+                    >{{ selectedRowIds.length }} of {{ activeRows.length }} rows</span
+                  >
+                  <button
+                    type="button"
+                    class="cursor-pointer rounded-full bg-ink px-[13px] py-1.5 text-[9.5px] font-semibold text-[#f8f2e8] transition-colors duration-[160ms] hover:bg-accent-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    @click="closeRowsPanel(true)"
+                  >
+                    Done
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -775,7 +875,7 @@ onUnmounted(() => {
                 <span class="text-[#c1b9ac]" aria-hidden="true">·</span>
                 <span>
                   {{ String(currentNumber).padStart(2, '0') }}
-                  <em class="font-normal not-italic text-faint">/ {{ SESSION_LENGTH }}</em>
+                  <em class="font-normal not-italic text-faint">/ {{ sessionLength }}</em>
                 </span>
               </span>
             </div>
@@ -857,18 +957,18 @@ onUnmounted(() => {
             <div class="relative z-[2] flex items-center gap-3 pt-[21px] max-[460px]:gap-2 max-[460px]:pt-4">
               <span
                 class="flex-none whitespace-nowrap font-mono text-[8px] uppercase tracking-[0.05em] text-muted max-[460px]:text-[7px]"
-                >{{ completed }} / {{ SESSION_LENGTH }}</span
+                >{{ completed }} / {{ sessionLength }}</span
               >
               <div
                 class="flex flex-1 items-center gap-1 max-[740px]:gap-[3px]"
                 role="progressbar"
                 :aria-valuenow="completed"
                 aria-valuemin="0"
-                :aria-valuemax="SESSION_LENGTH"
+                :aria-valuemax="sessionLength"
                 aria-label="Characters completed"
               >
                 <span
-                  v-for="index in SESSION_LENGTH"
+                  v-for="index in sessionLength"
                   :key="index"
                   class="h-0.5 flex-1 rounded-[9px] transition-[background-color,transform] duration-[220ms]"
                   :class="
@@ -887,7 +987,7 @@ onUnmounted(() => {
             </div>
 
             <button
-              v-if="!isFocused && !rowsOpen"
+              v-if="!isFocused && !rowsOpen && !lengthOpen"
               class="absolute inset-0 z-[5] grid cursor-pointer place-items-center rounded-[inherit] bg-surface/[0.52] text-ink backdrop-blur-[2px]"
               type="button"
               @click.stop="focusInput"
@@ -926,7 +1026,7 @@ onUnmounted(() => {
               class="relative z-[1] flex flex-col items-end gap-[3px] font-mono text-[8px] uppercase tracking-[0.1em] text-muted"
             >
               <span>Session</span>
-              <strong class="font-sans text-[10px] font-bold normal-case tracking-normal text-ink-soft">{{ String(SESSION_LENGTH).padStart(2, '0') }} kana</strong>
+              <strong class="font-sans text-[10px] font-bold normal-case tracking-normal text-ink-soft">{{ String(sessionLength).padStart(2, '0') }} kana</strong>
             </div>
           </aside>
         </section>

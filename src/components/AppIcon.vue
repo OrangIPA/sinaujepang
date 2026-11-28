@@ -20,6 +20,7 @@ type IconName =
   | 'check'
   | 'keyboard'
   | 'sliders'
+  | 'timer'
   | 'chevron-down'
 
 const icons: Record<IconName, string> = {
@@ -33,6 +34,8 @@ const icons: Record<IconName, string> = {
     '<rect x="2.6" y="6" width="18.8" height="12" rx="2.3"/><path d="M6.2 9.6h.1M9.7 9.6h.1M13.2 9.6h.1M16.7 9.6h.1M6.2 12.9h.1M9.7 12.9h.1M13.2 12.9h.1M16.7 12.9h.1M7.4 15.8h9.2"/>',
   sliders:
     '<path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="2.25"/><circle cx="9" cy="17" r="2.25"/>',
+  timer:
+    '<circle cx="12" cy="13.2" r="7.6"/><path d="M12 9.6v3.9l2.6 1.5M9.5 2.7h5"/>',
   'chevron-down': '<path d="m6.5 9.5 5.5 5 5.5-5"/>',
 }
 </script>

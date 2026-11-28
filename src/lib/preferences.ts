@@ -1,22 +1,34 @@
 import type { GroupId } from '../data/kana'
 
-/** Practice setup that should survive a reload: active kana set and row choices. */
+export const DEFAULT_SESSION_LENGTH = 20
+export const SESSION_LENGTH_OPTIONS = [10, 20, 30, 50] as const
+
+/** Practice setup that should survive a reload: active kana set, row choices, and round length. */
 export interface PracticePreferences {
   version: 1
   group: GroupId
   /** Selected row ids per kana set. A missing entry means "all rows". */
   rows: Partial<Record<GroupId, string[]>>
+  /** Number of kana prompts in each round. */
+  sessionLength: number
 }
 
 const STORAGE_KEY = 'sinau-jepang.preferences.v1'
 const GROUP_IDS: readonly GroupId[] = ['basic', 'dakuten', 'combos']
 
 function defaultPreferences(): PracticePreferences {
-  return { version: 1, group: 'basic', rows: {} }
+  return { version: 1, group: 'basic', rows: {}, sessionLength: DEFAULT_SESSION_LENGTH }
 }
 
 function isGroupId(value: unknown): value is GroupId {
   return value === 'basic' || value === 'dakuten' || value === 'combos'
+}
+
+function readSessionLength(value: unknown): number {
+  const length = Number(value)
+  return (SESSION_LENGTH_OPTIONS as readonly number[]).includes(length)
+    ? length
+    : DEFAULT_SESSION_LENGTH
 }
 
 function readRows(value: unknown): Partial<Record<GroupId, string[]>> {
@@ -50,6 +62,7 @@ export function loadPracticePreferences(): PracticePreferences {
       version: 1,
       group: isGroupId(parsed.group) ? parsed.group : 'basic',
       rows: readRows(parsed.rows),
+      sessionLength: readSessionLength(parsed.sessionLength),
     }
   } catch {
     return defaultPreferences()

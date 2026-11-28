@@ -3,7 +3,6 @@ import type { ScriptId } from '../data/kana'
 import { KANA_GROUPS } from '../data/kana'
 
 export const DAILY_GOAL = 20
-export const SESSION_LENGTH = 20
 
 const STORAGE_KEY = 'sinau-jepang.progress.v1'
 const MAX_SESSIONS = 200

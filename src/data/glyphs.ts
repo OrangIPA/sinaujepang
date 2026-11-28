@@ -1,4 +1,11 @@
-export type GlyphStyleId = 'mincho' | 'gothic' | 'handwritten' | 'rounded'
+export type GlyphStyleId =
+  | 'mincho'
+  | 'gothic'
+  | 'handwritten'
+  | 'rounded'
+  | 'brush'
+  | 'marker'
+  | 'pixel'
 
 export interface GlyphStyle {
   id: GlyphStyleId
@@ -17,6 +24,9 @@ export const GLYPH_STYLES: readonly GlyphStyle[] = [
   { id: 'gothic', label: 'Gothic', family: 'Noto Sans JP' },
   { id: 'handwritten', label: 'Handwritten', family: 'Klee One' },
   { id: 'rounded', label: 'Rounded', family: 'Zen Maru Gothic' },
+  { id: 'brush', label: 'Brush', family: 'Yuji Syuku' },
+  { id: 'marker', label: 'Marker', family: 'Hachi Maru Pop' },
+  { id: 'pixel', label: 'Pixel', family: 'DotGothic16' },
 ]
 
 function shuffle<T>(items: readonly T[]): T[] {
@@ -34,9 +44,9 @@ function shuffle<T>(items: readonly T[]): T[] {
 
 /**
  * Builds one typeface per prompt. Each shuffled bag contains every style once,
- * so a session sees all four forms, and consecutive prompts never repeat a
- * style. The first prompt stays Mincho so the session opens on the familiar
- * printed form.
+ * so a session sees every form, and consecutive prompts never repeat a style.
+ * The first prompt stays Mincho so the session opens on the familiar printed
+ * form.
  */
 export function buildGlyphPlan(length: number): GlyphStyle[] {
   if (length <= 0) return []
