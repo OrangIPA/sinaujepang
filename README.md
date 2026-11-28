@@ -1,5 +1,43 @@
-# Vue 3 + TypeScript + Vite
+# Sinau Jepang
 
-This template should help get you started developing with Vue 3 and TypeScript in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
+A quiet, keyboard-first space for practicing Japanese kana. Built as a self-study desk rather than a full curriculum: a dashboard for your rhythm, and focused one-character practice for hiragana and katakana.
 
-Learn more about the recommended Project Setup and IDE Support in the [Vue Docs TypeScript Guide](https://vuejs.org/guide/typescript/overview.html#project-setup).
+## What's inside
+
+- **Overview** — equal hiragana and katakana choices, today's goal, a compact streak line, and weekly rhythm once there is activity.
+- **Hiragana & katakana practice** — monkeytype-style sessions of 20 characters at a time, with a single kana prompt, romaji input, alternate spellings, live accuracy and pace, and a session summary.
+- **Three hardcoded sets per script** — basic (46), dakuten (25), and combos (33).
+- **Local progress** — sessions, per-character history, daily goals, and streaks are stored in `localStorage`, ready to be swapped for a database later.
+
+Kanji, vocabulary, and sentences are intentionally represented as forthcoming library sections. No backend or full lesson curriculum is included yet.
+
+## Run it
+
+```bash
+pnpm install
+pnpm dev
+```
+
+Production build:
+
+```bash
+pnpm build
+```
+
+## Stack
+
+Vue 3, TypeScript, Vite, and Vue Router. No UI framework; the visual system lives in the component styles and `src/style.css`.
+
+## Project map
+
+```text
+src/
+├── components/     # icons, brand, progress ring
+├── data/kana.ts    # hardcoded kana sets and romaji variants
+├── lib/progress.ts # local progress store and derived dashboard metrics
+├── pages/          # dashboard and kana practice screens
+├── router.ts
+└── style.css       # tokens, typography, base styles
+```
+
+Progress is intentionally kept client-side for now. The stored `glyphs` map and session records leave room for moving practice history to a database when the wider library is added.
