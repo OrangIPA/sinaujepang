@@ -8,6 +8,7 @@ A quiet, keyboard-first space for practicing Japanese kana. Built as a self-stud
 - **Hiragana & katakana practice** — monkeytype-style sessions of 20 characters at a time, with a single kana prompt, romaji input, alternate spellings, live accuracy and pace, and a session summary.
 - **Typeface variation** — each prompt is set in one of four Japanese typefaces (Mincho, Gothic, Handwritten, Rounded), so recognition does not depend on a single font's glyph shapes.
 - **Row filters** — choose which kana rows appear in a session with checkboxes (a, k, s, t, and so on), scoped to the active basic, dakuten, or combos set.
+- **Remembered setup** — the active kana set and row choices are saved to `localStorage` the moment they change, so the next visit opens where you left off.
 - **Three hardcoded sets per script** — basic (46), dakuten (25), and combos (33).
 - **Local progress** — sessions, per-character history, daily goals, and streaks are stored in `localStorage`, ready to be swapped for a database later.
 
@@ -37,6 +38,7 @@ src/
 ├── components/     # sidebar navigation, icons, brand, progress ring
 ├── data/glyphs.ts  # typeface rotation for the practice card
 ├── data/kana.ts    # hardcoded kana sets and romaji variants
+├── lib/preferences.ts # remembered kana set and row choices
 ├── lib/progress.ts # local progress store and derived dashboard metrics
 ├── pages/          # dashboard and kana practice screens
 ├── router.ts

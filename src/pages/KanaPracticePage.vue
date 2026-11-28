@@ -19,15 +19,36 @@ import {
   type KanaEntry,
   type ScriptId,
 } from '../data/kana'
+import {
+  loadPracticePreferences,
+  savePracticePreferences,
+  type PracticePreferences,
+} from '../lib/preferences'
 import { SESSION_LENGTH, recordSession, type SessionPrompt } from '../lib/progress'
 
 const props = defineProps<{ script: ScriptId }>()
 const router = useRouter()
 
-const activeGroupId = ref<GroupId>('basic')
+let storedPreferences: PracticePreferences = loadPracticePreferences()
+
+function initialGroupId(): GroupId {
+  return KANA_GROUPS[props.script].some((group) => group.id === storedPreferences.group)
+    ? storedPreferences.group
+    : 'basic'
+}
+
+function rowsForGroup(groupId: GroupId): string[] {
+  const rows = getGroup(props.script, groupId).rows
+  const saved = storedPreferences.rows[groupId]
+  const selected = saved?.filter((rowId) => rows.some((row) => row.id === rowId)) ?? []
+
+  return selected.length > 0 ? selected : rows.map((row) => row.id)
+}
+
+const activeGroupId = ref<GroupId>(initialGroupId())
 const activeGroup = computed(() => getGroup(props.script, activeGroupId.value))
 const activeRows = computed(() => activeGroup.value.rows)
-const selectedRowIds = ref<string[]>(activeGroup.value.rows.map((kanaRow) => kanaRow.id))
+const selectedRowIds = ref<string[]>(rowsForGroup(activeGroupId.value))
 const selectedRows = computed(() =>
   activeRows.value.filter((kanaRow) => selectedRowIds.value.includes(kanaRow.id)),
 )
@@ -116,6 +137,18 @@ const resultMessage = computed(() => {
   if (accuracy >= 55) return 'The tricky ones are starting to stick.'
   return 'Every pass makes the shape more familiar.'
 })
+
+function persistPreferences() {
+  storedPreferences = {
+    version: 1,
+    group: activeGroupId.value,
+    rows: {
+      ...storedPreferences.rows,
+      [activeGroupId.value]: [...selectedRowIds.value],
+    },
+  }
+  savePracticePreferences(storedPreferences)
+}
 
 function isRowSelected(rowId: string) {
   return selectedRowIds.value.includes(rowId)
@@ -444,7 +477,7 @@ function selectGroup(groupId: GroupId) {
   }
 
   activeGroupId.value = groupId
-  selectedRowIds.value = activeGroup.value.rows.map((kanaRow) => kanaRow.id)
+  selectedRowIds.value = rowsForGroup(groupId)
   rowsOpen.value = false
   startNewSession()
 }
@@ -459,6 +492,8 @@ function handleWindowKeydown(event: KeyboardEvent) {
 
   void router.push('/')
 }
+
+watch([activeGroupId, selectedRowIds], persistPreferences)
 
 watch(
   () => props.script,
