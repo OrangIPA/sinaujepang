@@ -20,14 +20,23 @@ const router = useRouter()
 
 const activeGroupId = ref<GroupId>('basic')
 const activeGroup = computed(() => getGroup(props.script, activeGroupId.value))
+const activeRows = computed(() => activeGroup.value.rows)
+const selectedRowIds = ref<string[]>(activeGroup.value.rows.map((kanaRow) => kanaRow.id))
+const selectedRows = computed(() =>
+  activeRows.value.filter((kanaRow) => selectedRowIds.value.includes(kanaRow.id)),
+)
+const activeKanaPool = computed(() => selectedRows.value.flatMap((kanaRow) => kanaRow.kana))
+const allRowsSelected = computed(() => selectedRowIds.value.length === activeRows.value.length)
 const scriptMeta = computed(() => SCRIPT_META[props.script])
 
-const queue = ref<KanaEntry[]>(buildQueue(activeGroup.value, SESSION_LENGTH))
+const queue = ref<KanaEntry[]>(buildQueue(activeKanaPool.value, SESSION_LENGTH))
 const currentIndex = ref(0)
 const current = computed(() => queue.value[currentIndex.value] ?? null)
 
 const inputEl = ref<HTMLInputElement | null>(null)
 const stageEl = ref<HTMLElement | null>(null)
+const rowsFilterEl = ref<HTMLElement | null>(null)
+const rowsOpen = ref(false)
 const isFocused = ref(false)
 const isTransitioning = ref(false)
 const isCorrect = ref(false)
@@ -98,6 +107,48 @@ const resultMessage = computed(() => {
   return 'Every pass makes the shape more familiar.'
 })
 
+function isRowSelected(rowId: string) {
+  return selectedRowIds.value.includes(rowId)
+}
+
+function toggleRowFilter(rowId: string) {
+  if (isRowSelected(rowId)) {
+    if (selectedRowIds.value.length === 1) return
+    selectedRowIds.value = selectedRowIds.value.filter((id) => id !== rowId)
+  } else {
+    selectedRowIds.value = [...selectedRowIds.value, rowId]
+  }
+
+  startNewSession(false)
+}
+
+function selectAllRows() {
+  if (allRowsSelected.value) return
+  selectedRowIds.value = activeRows.value.map((kanaRow) => kanaRow.id)
+  startNewSession(false)
+}
+
+function toggleRowsPanel() {
+  if (rowsOpen.value) {
+    closeRowsPanel(true)
+    return
+  }
+
+  rowsOpen.value = true
+}
+
+function closeRowsPanel(refocus = true) {
+  rowsOpen.value = false
+  if (refocus) focusInput()
+}
+
+function handleDocumentPointerDown(event: PointerEvent) {
+  if (!rowsOpen.value || !(event.target instanceof Node)) return
+  if (rowsFilterEl.value?.contains(event.target)) return
+
+  rowsOpen.value = false
+}
+
 function formatClock(milliseconds: number): string {
   const totalSeconds = Math.floor(milliseconds / 1000)
   const minutesPart = Math.floor(totalSeconds / 60)
@@ -116,7 +167,7 @@ function focusInput() {
 }
 
 function handleWindowFocus() {
-  if (finished.value) return
+  if (finished.value || rowsOpen.value) return
   if (document.activeElement !== inputEl.value) {
     inputEl.value?.focus({ preventScroll: true })
   }
@@ -337,12 +388,12 @@ function finishSession() {
   inputEl.value?.blur()
 }
 
-function startNewSession() {
+function startNewSession(shouldFocus = true) {
   if (advanceTimer !== undefined) window.clearTimeout(advanceTimer)
   if (wrongTimer !== undefined) window.clearTimeout(wrongTimer)
   stopTimer()
 
-  queue.value = buildQueue(activeGroup.value, SESSION_LENGTH)
+  queue.value = buildQueue(activeKanaPool.value, SESSION_LENGTH)
   currentIndex.value = 0
   completed.value = 0
   cleanAnswers.value = 0
@@ -362,7 +413,7 @@ function startNewSession() {
   isWrong.value = false
   clearInput()
 
-  focusInput()
+  if (shouldFocus) focusInput()
 }
 
 function selectGroup(groupId: GroupId) {
@@ -372,18 +423,26 @@ function selectGroup(groupId: GroupId) {
   }
 
   activeGroupId.value = groupId
+  selectedRowIds.value = activeGroup.value.rows.map((kanaRow) => kanaRow.id)
+  rowsOpen.value = false
   startNewSession()
 }
 
 function handleWindowKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape') {
-    void router.push('/')
+  if (event.key !== 'Escape') return
+
+  if (rowsOpen.value) {
+    closeRowsPanel(true)
+    return
   }
+
+  void router.push('/')
 }
 
 watch(
   () => props.script,
   () => {
+    rowsOpen.value = false
     startNewSession()
   },
 )
@@ -391,12 +450,14 @@ watch(
 onMounted(() => {
   window.addEventListener('keydown', handleWindowKeydown)
   window.addEventListener('focus', handleWindowFocus)
+  window.addEventListener('pointerdown', handleDocumentPointerDown)
   focusInput()
 })
 
 onUnmounted(() => {
   window.removeEventListener('keydown', handleWindowKeydown)
   window.removeEventListener('focus', handleWindowFocus)
+  window.removeEventListener('pointerdown', handleDocumentPointerDown)
   stopTimer()
   if (advanceTimer !== undefined) window.clearTimeout(advanceTimer)
   if (wrongTimer !== undefined) window.clearTimeout(wrongTimer)
@@ -424,7 +485,7 @@ onUnmounted(() => {
           class="header-action"
           type="button"
           aria-label="Restart session"
-          @click="startNewSession"
+          @click="startNewSession()"
         >
           <AppIcon name="refresh" :size="15" />
           <span class="action-label">Restart</span>
@@ -458,7 +519,78 @@ onUnmounted(() => {
               <span>{{ group.kana.length }}</span>
             </button>
           </div>
-          <span class="session-chip">{{ SESSION_LENGTH }} characters</span>
+
+          <div ref="rowsFilterEl" class="rows-filter">
+            <button
+              type="button"
+              class="rows-trigger"
+              :class="{ 'is-open': rowsOpen }"
+              :aria-expanded="rowsOpen"
+              aria-controls="rows-panel"
+              :aria-label="`Choose rows. ${selectedRowIds.length} of ${activeRows.length} rows selected.`"
+              @click="toggleRowsPanel"
+            >
+              <AppIcon name="sliders" :size="14" />
+              <span>Rows</span>
+              <span class="rows-trigger-count">
+                {{ selectedRowIds.length }}<em>/{{ activeRows.length }}</em>
+              </span>
+              <span class="rows-chevron" :class="{ 'is-open': rowsOpen }">
+                <AppIcon name="chevron-down" :size="12" />
+              </span>
+            </button>
+
+            <div
+              v-if="rowsOpen"
+              id="rows-panel"
+              class="rows-panel"
+              role="group"
+              aria-label="Choose rows to practice"
+            >
+              <div class="rows-panel-head">
+                <span>Include rows</span>
+                <button
+                  v-if="!allRowsSelected"
+                  type="button"
+                  class="rows-select-all"
+                  @click="selectAllRows"
+                >
+                  Select all
+                </button>
+              </div>
+
+              <div class="rows-list">
+                <label
+                  v-for="kanaRow in activeRows"
+                  :key="kanaRow.id"
+                  class="row-option"
+                  :class="{ 'is-selected': isRowSelected(kanaRow.id) }"
+                >
+                  <input
+                    class="row-toggle"
+                    type="checkbox"
+                    :checked="isRowSelected(kanaRow.id)"
+                    :disabled="selectedRowIds.length === 1 && isRowSelected(kanaRow.id)"
+                    @change="toggleRowFilter(kanaRow.id)"
+                  />
+                  <span class="row-check" aria-hidden="true">
+                    <AppIcon name="check" :size="10" :stroke-width="2.4" />
+                  </span>
+                  <span class="row-key">{{ kanaRow.label }}</span>
+                  <span class="row-kana" lang="ja">
+                    {{ kanaRow.kana.map((entry) => entry.char).join(' ') }}
+                  </span>
+                </label>
+              </div>
+
+              <div class="rows-panel-foot">
+                <span>{{ selectedRowIds.length }} of {{ activeRows.length }} rows</span>
+                <button type="button" class="rows-done" @click="closeRowsPanel(true)">
+                  Done
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="mobile-stats" aria-label="Session statistics">
@@ -589,7 +721,7 @@ onUnmounted(() => {
             </div>
 
             <button
-              v-if="!isFocused"
+              v-if="!isFocused && !rowsOpen"
               class="focus-overlay"
               type="button"
               @click.stop="focusInput"
@@ -637,7 +769,7 @@ onUnmounted(() => {
           <p class="result-message">{{ resultMessage }}</p>
 
           <div class="result-actions">
-            <button class="result-primary" type="button" @click="startNewSession">
+            <button class="result-primary" type="button" @click="startNewSession()">
               Another round
               <span class="result-primary-icon"><AppIcon name="refresh" :size="15" /></span>
             </button>
@@ -866,11 +998,207 @@ onUnmounted(() => {
   color: var(--accent);
 }
 
-.session-chip {
+.rows-filter {
+  position: relative;
+  z-index: 20;
+}
+
+.rows-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 9px;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+.rows-trigger:hover,
+.rows-trigger.is-open {
+  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.rows-trigger-count {
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.rows-trigger-count em {
+  color: var(--faint);
+  font-style: normal;
+}
+
+.rows-chevron {
+  display: grid;
+  place-items: center;
+  transition: transform 180ms ease;
+}
+
+.rows-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.rows-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  width: min(334px, calc(100vw - 32px));
+  max-height: min(460px, calc(100svh - 180px));
+  padding: 13px 13px 11px;
+  color: var(--ink);
+  background: var(--surface);
+  border-radius: 14px;
+  box-shadow:
+    0 18px 42px rgba(54, 43, 28, 0.16),
+    0 2px 8px rgba(54, 43, 28, 0.06);
+}
+
+.rows-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 2px 4px 9px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.rows-select-all {
+  color: var(--accent-deep);
+  font-size: 9.5px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.rows-select-all:focus-visible,
+.rows-done:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.rows-list {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.row-option {
+  position: relative;
+  display: grid;
+  grid-template-columns: 15px 22px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  padding: 6px 5px;
+  cursor: pointer;
+  border-radius: 7px;
+  transition: background-color 140ms ease;
+}
+
+.row-option:hover {
+  background: rgba(35, 36, 31, 0.045);
+}
+
+.row-toggle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.row-check {
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  color: transparent;
+  background: transparent;
+  border: 1px solid #c6bdaf;
+  border-radius: 4px;
+  transition:
+    color 140ms ease,
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+.row-toggle:checked + .row-check {
+  color: #f8f2e8;
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.row-toggle:disabled + .row-check {
+  opacity: 0.45;
+}
+
+.row-toggle:focus-visible + .row-check {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.row-key {
   color: var(--muted);
   font-family: var(--font-mono);
   font-size: 9px;
-  letter-spacing: 0.03em;
+  font-weight: 500;
+}
+
+.row-kana {
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-family: var(--font-jp);
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rows-panel-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 4px 0;
+  margin-top: 4px;
+  border-top: 1px solid rgba(35, 36, 31, 0.08);
+}
+
+.rows-panel-foot > span {
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 8px;
+}
+
+.rows-done {
+  padding: 6px 13px;
+  color: #f8f2e8;
+  font-size: 9.5px;
+  font-weight: 600;
+  background: var(--ink);
+  border-radius: 99px;
+  transition: background-color 160ms ease;
+}
+
+.rows-done:hover {
+  background: var(--accent-deep);
 }
 
 .mobile-stats {
@@ -1774,10 +2102,6 @@ onUnmounted(() => {
     min-height: 45px;
   }
 
-  .session-chip {
-    display: none;
-  }
-
   .mobile-stat {
     flex-direction: column;
     align-items: flex-start;
@@ -1927,6 +2251,24 @@ onUnmounted(() => {
 
   .group-tab span {
     display: none;
+  }
+
+  .practice-toolbar {
+    gap: 8px;
+  }
+
+  .rows-trigger {
+    gap: 5px;
+    padding-inline: 7px;
+  }
+
+  .rows-trigger > svg {
+    display: none;
+  }
+
+  .rows-panel {
+    width: calc(100vw - 24px);
+    max-height: calc(100svh - 160px);
   }
 
   .practice-frame {

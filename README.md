@@ -6,6 +6,7 @@ A quiet, keyboard-first space for practicing Japanese kana. Built as a self-stud
 
 - **Overview** — equal hiragana and katakana choices, today's goal, a compact streak line, and weekly rhythm once there is activity.
 - **Hiragana & katakana practice** — monkeytype-style sessions of 20 characters at a time, with a single kana prompt, romaji input, alternate spellings, live accuracy and pace, and a session summary.
+- **Row filters** — choose which kana rows appear in a session with checkboxes (a, k, s, t, and so on), scoped to the active basic, dakuten, or combos set.
 - **Three hardcoded sets per script** — basic (46), dakuten (25), and combos (33).
 - **Local progress** — sessions, per-character history, daily goals, and streaks are stored in `localStorage`, ready to be swapped for a database later.
 
@@ -32,7 +33,7 @@ Vue 3, TypeScript, Vite, and Vue Router. No UI framework; the visual system live
 
 ```text
 src/
-├── components/     # icons, brand, progress ring
+├── components/     # sidebar navigation, icons, brand, progress ring
 ├── data/kana.ts    # hardcoded kana sets and romaji variants
 ├── lib/progress.ts # local progress store and derived dashboard metrics
 ├── pages/          # dashboard and kana practice screens

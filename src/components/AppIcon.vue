@@ -19,6 +19,8 @@ type IconName =
   | 'x'
   | 'check'
   | 'keyboard'
+  | 'sliders'
+  | 'chevron-down'
 
 const icons: Record<IconName, string> = {
   grid: '<rect x="3.25" y="3.25" width="7" height="7" rx="1.8"/><rect x="13.75" y="3.25" width="7" height="7" rx="1.8"/><rect x="3.25" y="13.75" width="7" height="7" rx="1.8"/><rect x="13.75" y="13.75" width="7" height="7" rx="1.8"/>',
@@ -29,6 +31,9 @@ const icons: Record<IconName, string> = {
   check: '<path d="m4.8 12.5 4.6 4.6L19.5 6.8"/>',
   keyboard:
     '<rect x="2.6" y="6" width="18.8" height="12" rx="2.3"/><path d="M6.2 9.6h.1M9.7 9.6h.1M13.2 9.6h.1M16.7 9.6h.1M6.2 12.9h.1M9.7 12.9h.1M13.2 12.9h.1M16.7 12.9h.1M7.4 15.8h9.2"/>',
+  sliders:
+    '<path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="2.25"/><circle cx="9" cy="17" r="2.25"/>',
+  'chevron-down': '<path d="m6.5 9.5 5.5 5 5.5-5"/>',
 }
 </script>
 
