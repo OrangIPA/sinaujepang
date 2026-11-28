@@ -6,6 +6,7 @@ A quiet, keyboard-first space for practicing Japanese kana. Built as a self-stud
 
 - **Overview** — equal hiragana and katakana choices, today's goal, a compact streak line, and weekly rhythm once there is activity.
 - **Hiragana & katakana practice** — monkeytype-style sessions of 20 characters at a time, with a single kana prompt, romaji input, alternate spellings, live accuracy and pace, and a session summary.
+- **Typeface variation** — each prompt is set in one of four Japanese typefaces (Mincho, Gothic, Handwritten, Rounded), so recognition does not depend on a single font's glyph shapes.
 - **Row filters** — choose which kana rows appear in a session with checkboxes (a, k, s, t, and so on), scoped to the active basic, dakuten, or combos set.
 - **Three hardcoded sets per script** — basic (46), dakuten (25), and combos (33).
 - **Local progress** — sessions, per-character history, daily goals, and streaks are stored in `localStorage`, ready to be swapped for a database later.
@@ -27,13 +28,14 @@ pnpm build
 
 ## Stack
 
-Vue 3, TypeScript, Vite, and Vue Router. No UI framework; the visual system lives in the component styles and `src/style.css`.
+Vue 3, TypeScript, Vite, and Vue Router. No UI framework; the visual system lives in the component styles and `src/style.css`. The practice card's kana-only webfont subsets are self-hosted in `public/fonts/` under the SIL Open Font License (license files sit alongside each face); Noto Serif JP and the Latin UI faces load from Google Fonts.
 
 ## Project map
 
 ```text
 src/
 ├── components/     # sidebar navigation, icons, brand, progress ring
+├── data/glyphs.ts  # typeface rotation for the practice card
 ├── data/kana.ts    # hardcoded kana sets and romaji variants
 ├── lib/progress.ts # local progress store and derived dashboard metrics
 ├── pages/          # dashboard and kana practice screens

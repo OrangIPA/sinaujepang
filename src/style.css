@@ -109,6 +109,74 @@
   }
 }
 
+@font-face {
+  font-family: 'Noto Sans JP';
+  src: url('/fonts/noto-sans-jp-kana.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+3041-3096, U+30A1-30FA, U+30FB-30FC;
+}
+
+@font-face {
+  font-family: 'Klee One';
+  src: url('/fonts/klee-one-kana.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+3041-3096, U+30A1-30FA, U+30FB-30FC;
+}
+
+@font-face {
+  font-family: 'Zen Maru Gothic';
+  src: url('/fonts/zen-maru-gothic-kana.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+3041-3096, U+30A1-30FA, U+30FB-30FC;
+}
+
+@layer components {
+  .kana-glyph {
+    font-family: var(--font-jp);
+    font-size: calc(clamp(154px, 17vw, 230px) * var(--glyph-scale, 1));
+    font-weight: 400;
+    line-height: 0.9;
+  }
+
+  /* Optical-size corrections, normalized to Mincho's median kana height. */
+  .kana-glyph--mincho {
+    font-family: var(--font-jp);
+  }
+
+  .kana-glyph--gothic {
+    font-family: 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif;
+    --glyph-scale: 0.98;
+  }
+
+  .kana-glyph--handwritten {
+    font-family: 'Klee One', 'Yu Mincho', 'Hiragino Mincho ProN', serif;
+    --glyph-scale: 1.08;
+  }
+
+  .kana-glyph--rounded {
+    font-family: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'M PLUS Rounded 1c', sans-serif;
+    --glyph-scale: 1.01;
+  }
+
+  @media (max-width: 740px) {
+    .kana-glyph {
+      font-size: calc(clamp(118px, 27vh, 185px) * var(--glyph-scale, 1));
+    }
+  }
+
+  @media (max-width: 460px) {
+    .kana-glyph {
+      font-size: calc(clamp(112px, 25vh, 165px) * var(--glyph-scale, 1));
+    }
+  }
+}
+
 @layer base {
   :focus-visible {
     @apply outline-2 outline-offset-[3px] outline-accent;

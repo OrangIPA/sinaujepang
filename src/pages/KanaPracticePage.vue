@@ -5,6 +5,12 @@ import AppIcon from '../components/AppIcon.vue'
 import BrandMark from '../components/BrandMark.vue'
 import ProgressRing from '../components/ProgressRing.vue'
 import {
+  DEFAULT_GLYPH_STYLE,
+  GLYPH_STYLES,
+  buildGlyphPlan,
+  type GlyphStyle,
+} from '../data/glyphs'
+import {
   KANA_GROUPS,
   SCRIPT_META,
   buildQueue,
@@ -32,6 +38,10 @@ const scriptMeta = computed(() => SCRIPT_META[props.script])
 const queue = ref<KanaEntry[]>(buildQueue(activeKanaPool.value, SESSION_LENGTH))
 const currentIndex = ref(0)
 const current = computed(() => queue.value[currentIndex.value] ?? null)
+const glyphPlan = ref<GlyphStyle[]>(buildGlyphPlan(SESSION_LENGTH))
+const currentGlyphStyle = computed(
+  () => glyphPlan.value[currentIndex.value] ?? DEFAULT_GLYPH_STYLE,
+)
 
 const inputEl = ref<HTMLInputElement | null>(null)
 const stageEl = ref<HTMLElement | null>(null)
@@ -164,6 +174,16 @@ function focusInput() {
       isFocused.value = true
     }
   })
+}
+
+function warmGlyphFonts() {
+  if (!('fonts' in document)) return
+
+  for (const style of GLYPH_STYLES) {
+    void document.fonts.load(`1em "${style.family}"`, 'あア').catch(() => {
+      // If a face fails, the glyph falls back to the next family in its stack.
+    })
+  }
 }
 
 function handleWindowFocus() {
@@ -394,6 +414,7 @@ function startNewSession(shouldFocus = true) {
   stopTimer()
 
   queue.value = buildQueue(activeKanaPool.value, SESSION_LENGTH)
+  glyphPlan.value = buildGlyphPlan(SESSION_LENGTH)
   currentIndex.value = 0
   completed.value = 0
   cleanAnswers.value = 0
@@ -451,6 +472,7 @@ onMounted(() => {
   window.addEventListener('keydown', handleWindowKeydown)
   window.addEventListener('focus', handleWindowFocus)
   window.addEventListener('pointerdown', handleDocumentPointerDown)
+  warmGlyphFonts()
   focusInput()
 })
 
@@ -710,9 +732,16 @@ onUnmounted(() => {
                 <em class="not-italic text-[#c1b9ac]">/</em>
                 {{ activeGroup.name }}
               </span>
-              <span class="text-[9px] tracking-[0.045em] text-ink-soft">
-                {{ String(currentNumber).padStart(2, '0') }}
-                <em class="font-normal not-italic text-faint">/ {{ SESSION_LENGTH }}</em>
+              <span class="flex items-baseline gap-1.5 text-[9px] tracking-[0.045em] text-ink-soft">
+                <span
+                  class="font-mono text-[8px] uppercase tracking-[0.1em] text-muted max-[460px]:text-[7.5px]"
+                  >{{ currentGlyphStyle.label }}</span
+                >
+                <span class="text-[#c1b9ac]" aria-hidden="true">·</span>
+                <span>
+                  {{ String(currentNumber).padStart(2, '0') }}
+                  <em class="font-normal not-italic text-faint">/ {{ SESSION_LENGTH }}</em>
+                </span>
               </span>
             </div>
 
@@ -727,8 +756,9 @@ onUnmounted(() => {
                   aria-hidden="true"
                 />
                 <span
-                  :key="current?.char"
-                  class="relative z-[1] animate-kana-in text-center font-jp text-[clamp(154px,17vw,230px)] font-normal leading-[0.9] text-ink transition-colors duration-[160ms] group-[.is-wrong]:text-accent group-[.is-correct]:text-sage max-[740px]:text-[clamp(118px,27vh,185px)] max-[460px]:text-[clamp(112px,25vh,165px)]"
+                  :key="`${currentIndex}-${current?.char}-${currentGlyphStyle.id}`"
+                  class="kana-glyph relative z-[1] animate-kana-in text-center text-ink transition-colors duration-[160ms] group-[.is-wrong]:text-accent group-[.is-correct]:text-sage"
+                  :class="`kana-glyph--${currentGlyphStyle.id}`"
                   lang="ja"
                 >
                   {{ current?.char }}
