@@ -22,6 +22,7 @@ type IconName =
   | 'sliders'
   | 'timer'
   | 'chevron-down'
+  | 'search'
 
 const icons: Record<IconName, string> = {
   grid: '<rect x="3.25" y="3.25" width="7" height="7" rx="1.8"/><rect x="13.75" y="3.25" width="7" height="7" rx="1.8"/><rect x="3.25" y="13.75" width="7" height="7" rx="1.8"/><rect x="13.75" y="13.75" width="7" height="7" rx="1.8"/>',
@@ -37,6 +38,7 @@ const icons: Record<IconName, string> = {
   timer:
     '<circle cx="12" cy="13.2" r="7.6"/><path d="M12 9.6v3.9l2.6 1.5M9.5 2.7h5"/>',
   'chevron-down': '<path d="m6.5 9.5 5.5 5 5.5-5"/>',
+  search: '<circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.6 15.6 4.4 4.4"/>',
 }
 </script>
 
